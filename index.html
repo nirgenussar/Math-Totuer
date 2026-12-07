@@ -550,11 +550,11 @@ function tutorContext(){const q=qs[i];const ans=q.type==='mc'?plain(q.opts[0]):p
 async function askTutor(){const text=$('tin').value.trim();if(!text||tBusy)return;
   if(dayCount()>=TUTOR_DAILY_MAX){bubble('ai','להיום שאלנו מספיק שאלות 🙂 נמשיך מחר! בינתיים אפשר להיעזר בכפתור ההדרכה.');return;}
   dayCount(true);$('tin').value='';bubble('me',text);tHist.push({role:'user',content:text});tBusy=true;const wait=bubble('ai','חושב... 🤔');
-  try{const r=await fetch(TUTOR_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:tHist.slice(-8),context:tutorContext()})});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);try{const r=await fetch(TUTOR_URL,{signal:ac.signal,cache:'no-store',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:tHist.slice(-8),context:tutorContext()})});
     const data=await r.json().catch(()=>({}));
-    if(!r.ok||!data.text){wait.textContent=r.status===429?'המורה קצת עייף מכל השאלות היום 😴 נסו שוב מחר!':'אופס, משהו לא עבד. נסו שוב עוד רגע.';tHist.pop();}
+    if(!r.ok||!data.text){wait.textContent=r.status===429?'המורה קצת עייף מכל השאלות היום 😴 נסו שוב מחר!':'אופס, משהו לא עבד. נסו שוב עוד רגע. ('+r.status+')';tHist.pop();}
     else{wait.textContent=data.text;tHist.push({role:'assistant',content:data.text});say(data.text);}}
-  catch(e){wait.textContent='אין חיבור לאינטרנט כרגע. נסו שוב עוד מעט.';tHist.pop();}
+  catch(e){wait.textContent=(e&&e.name==='AbortError')?'המורה לא ענה בזמן ⏳ נסו שוב עוד רגע.':'אין חיבור לאינטרנט כרגע. נסו שוב עוד מעט. ('+(e&&e.message||e)+')';tHist.pop();}clearTimeout(tm);
   tBusy=false;}
 function setupTutor(){if(!TUTOR_URL)return;$('tsend').onclick=askTutor;$('tin').addEventListener('keydown',e=>{if(e.key==='Enter')askTutor();});
   if(SR){const m=$('tmic');m.classList.remove('hidden');rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.continuous=false;
